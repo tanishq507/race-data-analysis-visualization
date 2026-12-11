@@ -1,30 +1,84 @@
 # Race Data Analysis and Visualization
 
-A reproducible portfolio reconstruction of the race analytics project described in my résumé. It reads lap telemetry and pit-stop CSV files, summarizes pace and fuel use, tests pit strategies, and generates charts. The bundled data is **synthetic**; it is not real race data and does not substantiate any measured percentage improvement.
+A Python project for analyzing race telemetry, comparing driver pace, and exploring pit-stop strategy. It reads lap and pit-stop CSV files and generates a JSON summary with charts.
 
-## Run
+## Features
+
+- **Race performance analysis**
+  - Compare lap times, clean pace, and best laps for each driver
+  - Track fuel use across consecutive laps
+  - Exclude pit and out laps from the clean-pace calculation
+- **Pit-stop analysis**
+  - Break down stationary and pit-lane time
+  - Compare total stop duration by driver
+- **Strategy scenarios**
+  - Estimate race time for different pit laps using fuel, tyre-degradation, and pit-cost inputs
+- **Visualizations**
+  - Generate lap-time, fuel-trend, and pit-stop charts
+  - Use SVG charts by default, or PNG charts with Matplotlib and Seaborn installed
+
+## Tech Stack
+
+Python, CSV, JSON, Matplotlib, and Seaborn. The core analysis and SVG charts also run with the Python standard library alone.
+
+## Setup Instructions
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/tanishq507/race-data-analysis-visualization.git
+   cd race-data-analysis-visualization
+   ```
+
+2. Run the sample analysis:
+
+   ```bash
+   python -m race_analysis.cli --laps data/sample_laps.csv --pits data/sample_pits.csv --output reports
+   ```
+
+3. For Matplotlib and Seaborn PNG charts, install the optional dependencies first:
+
+   ```bash
+   python -m pip install -r requirements.txt
+   ```
+
+The report is written to `reports/`. Without the optional dependencies, it contains `summary.json` and three SVG charts. With them, it contains `summary.json` and three PNG charts.
+
+## Input Data
+
+The lap CSV needs these columns:
+
+```text
+driver,lap,lap_time_s,fuel_kg,sector_1_s,sector_2_s,sector_3_s
+```
+
+The pit-stop CSV needs these columns:
+
+```text
+driver,lap,stationary_s,pit_lane_s
+```
+
+All times are in seconds. Lap numbers start at 1. Invalid or missing values produce an error instead of a misleading report.
+
+## Testing
+
+Run the unit tests:
 
 ```bash
-python -m venv .venv
-python -m race_analysis.cli --laps data/sample_laps.csv --pits data/sample_pits.csv --output reports
 python -m unittest discover -s tests -v
 ```
 
-The CLI works with the Python standard library and writes `summary.json` plus three SVG charts. For Matplotlib and Seaborn PNG charts, run `python -m pip install -r requirements.txt` first. Use your own CSVs with the same columns to analyze real sessions.
+The tests cover clean-pace filtering, fuel burn, pit-stop totals, and strategy input validation.
 
-## Input format
+## Code Organization
 
-`laps`: `driver,lap,lap_time_s,fuel_kg,sector_1_s,sector_2_s,sector_3_s`
+- `race_analysis/core.py`: CSV validation and analysis functions
+- `race_analysis/cli.py`: command-line report generation
+- `race_analysis/plots.py`: Matplotlib and Seaborn charts
+- `race_analysis/svg_plots.py`: dependency-free SVG charts
+- `data/`: sample input files
+- `tests/`: analysis tests
 
-`pits`: `driver,lap,stationary_s,pit_lane_s`
+## Notes
 
-All times are seconds. Every numeric value must be finite and nonnegative; lap numbers start at 1. Missing or malformed rows fail with a useful error. A pit stop's total time is stationary plus lane time.
-
-## Methods and limits
-
-- Clean pace excludes the in-lap and out-lap for each pit stop, then uses the median lap time. This avoids a slow pit lap dominating the estimate.
-- Fuel burn is the median positive fuel drop between adjacent laps, ignoring refuels and missing laps.
-- The strategy comparison uses a deliberately simple model: `base_pace + fuel_slope * fuel_remaining + degradation_slope * stint_lap`, plus pit lane and stationary costs. It is a scenario tool, not a race simulator or causal estimate.
-- The synthetic example is deterministic and small. Replace it with timestamped telemetry and actual race conditions before drawing performance conclusions.
-
-Built using the [ECC](https://github.com/affaan-m/ECC) plan, test, implement, and review workflow.
+This is a new version built without the original project files. The included race data is synthetic, and the strategy model is a simplified scenario estimate. It does not verify the 10% improvement mentioned in my résumé.
